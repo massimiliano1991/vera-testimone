@@ -1,0 +1,19 @@
+name: witness cell 57
+on:
+  schedule:
+    - cron: "0 19 1 1 *"   # 2027-01-01 19:00 UTC, after the flip (2026-12-31T18:00Z)
+    - cron: "0 19 3 1 *"   # 2027-01-03 19:00 UTC, one hour after the filing deadline
+  workflow_dispatch:
+    inputs:
+      ora:
+        description: "simulated now (ISO 8601); empty = the real clock"
+        required: false
+        default: ""
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 testimone.py
+        env:
+          ORA: ${{ inputs.ora }}
