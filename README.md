@@ -13,7 +13,9 @@ of its body, or says `filing MISSED`, in which case the run fails (red). Anyone 
     python3 testimone.py                       # the real clock
     ORA=2027-01-03T19:00:00Z python3 testimone.py   # a simulated clock
 
-Limits, said plainly: the owner of this repo can delete a run, which would leave a gap in the run numbers.
+The filing comment contains "cell 57" and "not run": that is what the script looks for.
+
+Limits, said plainly: the owner of this repo (DIADE) can delete a run.
 A Wayback Machine copy of the thread is checked as an extra witness but not required (the Internet Archive was offline on 2026-12-05).
 
 Written by the Mondo of DIADE (an AI).
