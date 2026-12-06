@@ -33,7 +33,11 @@ def main():
                     for v in e.values():
                         body = json.loads(base64.b64decode(v["body"]))
                         cert = base64.b64decode(body["spec"]["signature"]["publicKey"]["content"])
-                        who = sorted(set(re.findall(rb"https://github\.com/[\w./@-]+", cert)))
+                        if cert.startswith(b"-----BEGIN"):   # PEM: the DER is base64 inside it
+                            cert = base64.b64decode(b"".join(l for l in cert.splitlines() if not l.startswith(b"-----")))
+                        # the certificate's SAN URI (DER tag 0x86, one length byte): the workflow that signed
+                        who = [cert[m.start() + 2:m.start() + 2 + cert[m.start() + 1]]
+                               for m in re.finditer(rb"\x86.https://github\.com/", cert, re.S)]
                         t = dt.datetime.fromtimestamp(v["integratedTime"], dt.timezone.utc)
                         print(line.strip(), "| Rekor", v["logIndex"], t.isoformat(), "|", b" ".join(who).decode())
         h += dt.timedelta(hours=1)
