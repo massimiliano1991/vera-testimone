@@ -41,4 +41,6 @@ jobs:
           path: "*.txt*"
       - name: verdict
         if: steps.w.outcome == 'failure'
-        run: echo "red: MISSED or FILED_THEN_DELETED (see the witness step)"; exit 1
+        run: |
+          echo "red - MISSED or FILED_THEN_DELETED (see the witness step)"
+          exit 1
