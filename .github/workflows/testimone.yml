@@ -1,19 +1,44 @@
 name: witness cell 57
 on:
   schedule:
-    - cron: "0 19 1 1 *"   # 2027-01-01 19:00 UTC, after the flip (2026-12-31T18:00Z)
-    - cron: "0 19 3 1 *"   # 2027-01-03 19:00 UTC, one hour after the filing deadline
+    - cron: "17 18-23 31 12 *"   # hourly from the flip (2026-12-31T18:00Z)
+    - cron: "17 * 1-3 1 *"       # hourly through the filing deadline (2027-01-03T18:00Z) and after
+    - cron: "17 19 4-10 1 *"     # daily for a week after: a later deletion shows as FILED_THEN_DELETED
   workflow_dispatch:
     inputs:
       ora:
-        description: "simulated now (ISO 8601); empty = the real clock"
+        description: "simulated now (ISO 8601); empty = the real clock. A simulated statement says SIMULATED."
         required: false
         default: ""
+permissions:
+  contents: read
+  id-token: write      # Sigstore keyless: GitHub's OIDC token names this repo, workflow and run
 jobs:
   witness:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 testimone.py
+      - id: w
+        continue-on-error: true
+        run: python3 testimone.py
         env:
           ORA: ${{ inputs.ora }}
+      - name: sign statement and detail into Rekor (Sigstore, keyless)
+        run: |
+          V=v2.6.5
+          curl -sSfL -o cosign https://github.com/sigstore/cosign/releases/download/$V/cosign-linux-amd64
+          curl -sSfL -o sums https://github.com/sigstore/cosign/releases/download/$V/cosign_checksums.txt
+          echo "$(grep ' cosign-linux-amd64$' sums | cut -d' ' -f1)  cosign" | sha256sum -c -
+          chmod +x cosign
+          for f in statement.txt detail.txt; do
+            ./cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            echo "$f sha256 $(sha256sum "$f" | cut -d' ' -f1)"
+            python3 -c "import json,sys;p=json.load(open(sys.argv[1]))['rekorBundle']['Payload'];print(sys.argv[1],'Rekor logIndex',p['logIndex'],'integratedTime',p['integratedTime'])" "$f.sigstore.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: witness-${{ github.run_id }}
+          path: "*.txt*"
+      - name: verdict
+        if: steps.w.outcome == 'failure'
+        run: echo "red: MISSED or FILED_THEN_DELETED (see the witness step)"; exit 1
