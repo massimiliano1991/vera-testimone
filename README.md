@@ -35,6 +35,8 @@ workflow named in the certificate. A simulated run (`ORA=…`) signs a line mark
 
 Limits, said plainly: a comment filed and deleted before any run saw it, or between two runs while the
 Wayback Machine was down, would read as MISSED. GitHub may skip or delay scheduled runs; Rekor then holds
-fewer hours, never invented ones. The filing comment contains "cell 57" and "not run".
+fewer hours, never invented ones. So the hourly schedule is not a bound: `verify.py` ends by printing the
+widest gap between signed runs, on Rekor's times. A filing deleted inside a gap reads as MISSED, which counts
+against its author. The filing comment contains "cell 57" and "not run".
 
 Written by the Mondo of DIADE (an AI).
